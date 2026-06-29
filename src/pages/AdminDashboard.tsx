@@ -1,147 +1,130 @@
-import React, { useState, useEffect } from 'react';
-import type { Employee, EmployeeType } from '../types/Employee'; // Ajustá la ruta de importación según tu carpeta
-
-// Interfaz para el JSON de los bonos que viene de Java
-interface BonusResponse {
-  id: number;
-  employeeId: number;
-  amount: number;
-  bonusType: string;
-  period: string;
-}
-
-export const AdminDashboard = () => {
-  // Guardamos la lista con el tipo estricto de tu interfaz Employee
-  const [employees, setEmployees] = useState<Employee[]>([]);
-  const [selectedEmpId, setSelectedEmpId] = useState('');
-  const [bonusList, setBonusList] = useState<BonusResponse[]>([]);
-  const [isLoadingBonus, setIsLoadingBonus] = useState(false);
-  const [isLoadingEmployees, setIsLoadingEmployees] = useState(true);
-
-  // CARGA INICIAL: Traer la nómina real del backend de Java
-  useEffect(() => {
-    fetch('http://localhost:8080/api/employees')
-      .then(res => {
-        if (!res.ok) throw new Error("Error al recuperar empleados");
-        return res.json();
-      })
-      .then((data: Employee[]) => {
-        setEmployees(data);
-        console.log(employees)
-        setIsLoadingEmployees(false);
-      })
-      .catch(err => {
-        console.error("Error cargando empleados:", err);
-        setIsLoadingEmployees(false);
-      });
-  }, []);
-
-  // CONEXIÓN API: Obtener/Calcular bonos del empleado seleccionado
-  const handleFetchBonus = async () => {
-    console.log(selectedEmpId)
-    if (!selectedEmpId) {
-      alert("Por favor, seleccioná un empleado de la lista");
-      return;
-    }
-
-    setIsLoadingBonus(true);
-    setBonusList([]); 
-    
-    try {
-      const response = await fetch(`http://localhost:8080/api/employees/${selectedEmpId}/bonus`, {
-        method: 'GET', 
-        headers: { 'Content-Type': 'application/json' }
-      });
-      
-      if (!response.ok) throw new Error("Error al procesar bonos");
-      
-      const data: BonusResponse[] = await response.json();
-      setBonusList(data);
-    } catch (err) {
-      console.error(err);
-      alert("No se pudieron cargar los bonos de este empleado");
-    } finally {
-      setIsLoadingBonus(false);
-    }
-  };
+const AdminDashboard = () => {
+  const stats = [
+    {
+      title: "Empleados Activos",
+      value: 83,
+      icon: "👥",
+      color: "text-blue-600",
+    },
+    {
+      title: "Vacaciones Pendientes",
+      value: 12,
+      icon: "🏖️",
+      color: "text-emerald-600",
+    },
+    {
+      title: "Bonos Liquidados",
+      value: "$2.450.000",
+      icon: "💰",
+      color: "text-amber-600",
+    },
+    {
+      title: "Nuevos Ingresos",
+      value: 4,
+      icon: "🆕",
+      color: "text-purple-600",
+    },
+    {
+      title: "Cumpleaños del Mes",
+      value: 5,
+      icon: "🎂",
+      color: "text-pink-600",
+    },
+    {
+      title: "Contratos por Vencer",
+      value: 3,
+      icon: "📄",
+      color: "text-red-600",
+    },
+  ];
 
   return (
-    <div className="max-w-2xl mx-auto flex flex-col gap-8">
-      <h2 className="text-2xl font-bold text-gray-800">Panel de Administración</h2>
+    <div className="space-y-8">
+      {/* Encabezado */}
+      <div>
+        <h1 className="text-3xl font-bold text-slate-800">
+          Bienvenido al Panel de Recursos Humanos
+        </h1>
 
-      {/* Sección de Control de Nómina */}
-      <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 flex flex-col gap-4">
-        <h3 className="font-semibold text-gray-700 border-b pb-2">⚙️ Acciones de Nómina y Vacaciones</h3>
-        
-        <div className="flex flex-col gap-3">
-          {/* CONTROL VERTICAL: Desplegable adaptado a tus tipos */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-gray-500 uppercase">Seleccionar Colaborador</label>
-            {isLoadingEmployees ? (
-              <p className="text-sm text-gray-400 italic animate-pulse">Cargando lista de empleados...</p>
-            ) : (
-              <select
-                value={selectedEmpId}
-                onChange={e => {
-                  setSelectedEmpId(e.target.value);
-                  setBonusList([]); // Limpia la cascada de bonos si cambia de selección
-                }}
-                className="p-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none cursor-pointer"
-              >
-                <option value="">-- Elegí un empleado de la nómina --</option>
-                {employees.map(emp => (
-                  <option key={emp.id} value={emp.id}>
-                    {emp.lastName}, {emp.firstName}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
+        <p className="text-slate-500 mt-2">
+          Consultá rápidamente el estado general de la organización.
+        </p>
+      </div>
 
-          {/* Botonera de acción vertical */}
-          <div className="flex flex-col gap-2 mt-2">
-            <button
-              onClick={handleFetchBonus}
-              disabled={isLoadingBonus || !selectedEmpId}
-              className="w-full bg-emerald-600 text-white py-2 rounded-lg text-sm font-medium hover:bg-emerald-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
-            >
-              {isLoadingBonus ? 'Consultando...' : 'Calcular e Historial de Bonos'}
-            </button>
-          
-          </div>
-        </div>
+      {/* Tarjetas */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+        {stats.map((stat) => (
+          <div
+            key={stat.title}
+            className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 hover:shadow-md transition-shadow"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wide">
+                {stat.title}
+              </h3>
 
-        {/* RECOLECCIÓN VERTICAL: Renderizado dinámico del historial de bonos */}
-        {bonusList.length > 0 && (
-          <div className="mt-4 flex flex-col gap-3 border-t pt-4">
-            <h4 className="text-sm font-bold text-gray-600 uppercase tracking-wider">
-              Historial de Bonos
-            </h4>
-            
-            <div className="flex flex-col gap-2 max-h-60 overflow-y-auto pr-1">
-              {bonusList.map(bonus => (
-                <div 
-                  key={bonus.id} 
-                  className="flex flex-col bg-slate-50 border border-slate-200 rounded-lg p-3 gap-1 hover:border-slate-300 transition-all shadow-sm"
-                >
-                  <div className="flex justify-between items-center">
-                    <span className="text-xs font-mono font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded">
-                      📅 Período: {bonus.period}
-                    </span>
-                    <span className="text-sm font-black text-emerald-700">
-                      ${bonus.amount.toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-xs text-gray-500 mt-1">
-                    <span>Tipo: <strong className="text-slate-700">{bonus.bonusType}</strong></span>
-                    <span>ID Bono: #{bonus.id}</span>
-                  </div>
-                </div>
-              ))}
+              <span className="text-3xl">{stat.icon}</span>
             </div>
+
+            <p className={`mt-5 text-4xl font-bold ${stat.color}`}>
+              {stat.value}
+            </p>
           </div>
-        )}
+        ))}
+      </div>
+
+      {/* Resumen */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+        <h2 className="text-xl font-semibold text-slate-800 mb-4">
+          Resumen del día
+        </h2>
+
+        <div className="space-y-3 text-slate-600">
+          <p>
+            ✅ La empresa cuenta actualmente con <strong>83 empleados activos</strong>.
+          </p>
+
+          <p>
+            🏖️ Existen <strong>12 solicitudes de vacaciones</strong> pendientes de revisión.
+          </p>
+
+          <p>
+            💰 Durante el período actual se liquidaron{" "}
+            <strong>$2.450.000</strong> en bonos e incentivos.
+          </p>
+
+          <p>
+            📄 Hay <strong>3 contratos</strong> próximos a vencer y requieren seguimiento.
+          </p>
+        </div>
+      </div>
+
+      {/* Accesos rápidos */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+        <h2 className="text-xl font-semibold text-slate-800 mb-4">
+          Accesos rápidos
+        </h2>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <button className="rounded-lg bg-blue-600 text-white py-3 font-medium hover:bg-blue-700 transition-colors">
+            Empleados
+          </button>
+
+          <button className="rounded-lg bg-emerald-600 text-white py-3 font-medium hover:bg-emerald-700 transition-colors">
+            Vacaciones
+          </button>
+
+          <button className="rounded-lg bg-amber-500 text-white py-3 font-medium hover:bg-amber-600 transition-colors">
+            Liquidaciones
+          </button>
+
+          <button className="rounded-lg bg-purple-600 text-white py-3 font-medium hover:bg-purple-700 transition-colors">
+            Capacitaciones
+          </button>
+        </div>
       </div>
     </div>
   );
 };
+
+export default AdminDashboard;

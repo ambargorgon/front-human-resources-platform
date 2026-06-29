@@ -1,54 +1,44 @@
-import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink } from "react-router-dom";
+import { navigationItems } from "../routes/navigation";
 
-// 1. Definimos la estructura del array que le vamos a pasar
-export interface NavItem {
-  name: string;
-  path: string;
-}
 
-interface SidebarProps {
-  role: string;
-  items: NavItem[]; // Recibimos el array dinámico
-  onLogout: () => void;
-}
-
-export const Sidebar: React.FC<SidebarProps> = ({ role, items, onLogout }) => {
+export const Sidebar = () => {
   return (
-    <aside className="w-64 bg-slate-900 text-white flex flex-col justify-between p-6 shadow-xl h-screen sticky top-0">
-      {/* Contenedor de Opciones Verticales */}
-      <div className="flex flex-col gap-8">
-        <div>
-          <h1 className="text-xl font-black tracking-wider text-blue-400">HRPlatform</h1>
-          <span className="text-xs text-slate-400 font-mono uppercase tracking-widest">{role} Panel</span>
-        </div>
+    <aside className="w-64 h-screen sticky top-0 bg-slate-900 text-white shadow-xl flex flex-col">
+      {/* Logo */}
+      <div className="p-6 border-b border-slate-800">
+        <h1 className="text-2xl font-black tracking-wide text-blue-400">
+          HRPlatform
+        </h1>
 
-        <nav className="flex flex-col gap-3">
-          {/* 2. Mapeamos el array para renderizar los enlaces dinámicamente */}
-          {items.map((item, index) => (
-            <NavLink
-              key={index}
-              to={item.path}
-              className={({ isActive }) =>
-                `text-left py-2.5 px-4 rounded-lg text-sm transition-all ${
-                  isActive
-                    ? 'bg-slate-800 text-blue-300 font-medium' // Estilo si estás en esta ruta
-                    : 'text-slate-300 hover:bg-slate-800 hover:text-white' // Estilo normal
-                }`
-              }
-            >
-              {item.name}
-            </NavLink>
-          ))}
-        </nav>
+        <p className="text-xs uppercase tracking-widest text-slate-400 mt-1">
+          Recursos Humanos
+        </p>
       </div>
 
-      <button 
-        onClick={onLogout}
-        className="w-full bg-red-900/40 hover:bg-red-600 text-red-200 hover:text-white py-2 px-4 rounded-lg text-sm font-medium transition-colors border border-red-700/50 mt-auto"
-      >
-        Cerrar Sesión
-      </button>
+      {/* Navegación */}
+      <nav className="flex-1 px-4 py-6 flex flex-col gap-2">
+        {navigationItems.map((item) => (
+          <NavLink
+            key={item.path}
+            to={item.path}
+            className={({ isActive }) =>
+              `rounded-lg px-4 py-3 transition-all font-medium ${
+                isActive
+                  ? "bg-blue-600 text-white shadow"
+                  : "text-slate-300 hover:bg-slate-800 hover:text-white"
+              }`
+            }
+          >
+            {item.name}
+          </NavLink>
+        ))}
+      </nav>
+
+      {/* Footer */}
+      <div className="p-4 border-t border-slate-800 text-xs text-slate-500">
+        HRPlatform v1.0
+      </div>
     </aside>
   );
 };
