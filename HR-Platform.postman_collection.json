@@ -1,0 +1,495 @@
+{
+  "info": {
+    "name": "HR Platform API",
+    "description": "Coleccion de endpoints para el HR Platform. Levantar el backend desde Main.java antes de usar.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "employeeId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "trainingId",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Employees",
+      "item": [
+        {
+          "name": "Get all employees",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees"]
+            },
+            "description": "Retorna todos los empleados activos."
+          }
+        },
+        {
+          "name": "Get employee by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees", "{{employeeId}}"]
+            },
+            "description": "Retorna un empleado por su ID."
+          }
+        },
+        {
+          "name": "Create employee",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Juan\",\n  \"lastName\": \"Perez\",\n  \"email\": \"juan.perez@empresa.com\",\n  \"hireDate\": \"2022-03-01\",\n  \"employeeType\": \"FULL_TIME\",\n  \"position\": \"Analista\",\n  \"department\": \"Tecnologia\",\n  \"baseSalary\": 80000.00\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/employees",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees"]
+            },
+            "description": "Crea un nuevo empleado. employeeType: FULL_TIME | PART_TIME | CONTRACTOR."
+          }
+        },
+        {
+          "name": "Update employee",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseSalary\": 90000.00,\n  \"shiftId\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees", "{{employeeId}}"]
+            },
+            "description": "Actualiza solo los campos enviados. Los demas se mantienen sin cambios."
+          }
+        },
+        {
+          "name": "Deactivate employee",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees", "{{employeeId}}"]
+            },
+            "description": "Soft delete: marca al empleado como inactivo sin borrar sus datos."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vacations",
+      "item": [
+        {
+          "name": "Request vacation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startDate\": \"2025-07-01\",\n  \"endDate\": \"2025-07-10\",\n  \"requestedDays\": 10,\n  \"reason\": \"Vacaciones anuales\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}/vacations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees", "{{employeeId}}", "vacations"]
+            },
+            "description": "Solicita vacaciones para el empleado. La politica valida el saldo disponible."
+          }
+        },
+        {
+          "name": "Get vacations by employee",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}/vacations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees", "{{employeeId}}", "vacations"]
+            },
+            "description": "Retorna el historial de solicitudes de vacaciones del empleado."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bonus",
+      "item": [
+        {
+          "name": "Calculate seniority bonus",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bonusType\": \"SENIORITY\",\n  \"period\": \"2025-06\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}/bonus",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees", "{{employeeId}}", "bonus"]
+            },
+            "description": "Calcula el bono de antiguedad: 1% del salario base por cada anio trabajado. bonusType: SENIORITY | PERFORMANCE."
+          }
+        },
+        {
+          "name": "Get bonus by employee",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}/bonus",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees", "{{employeeId}}", "bonus"]
+            },
+            "description": "Retorna el historial de bonos calculados para el empleado."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Attendance",
+      "item": [
+        {
+          "name": "Register attendance",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2025-06-09\",\n  \"present\": true,\n  \"justifiedAbsence\": false,\n  \"checkIn\": \"09:00\",\n  \"checkOut\": \"19:30\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}/attendance",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees", "{{employeeId}}", "attendance"]
+            },
+            "description": "Registra la asistencia de un dia. No se puede registrar dos veces el mismo dia."
+          }
+        },
+        {
+          "name": "Get attendance by period",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}/attendance?period=2025-06",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees", "{{employeeId}}", "attendance"],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "2025-06"
+                }
+              ]
+            },
+            "description": "Retorna los registros de asistencia del empleado en el periodo indicado (formato YYYY-MM)."
+          }
+        },
+        {
+          "name": "Calculate attendance bonus",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}/attendance/bonus?period=2025-06",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees", "{{employeeId}}", "attendance", "bonus"],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "2025-06"
+                }
+              ]
+            },
+            "description": "Calcula el bono de presentismo del periodo. 10% del salario si no hay ausencias injustificadas, 0 si las hay."
+          }
+        },
+        {
+          "name": "Get overtime by period",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}/attendance/overtime?period=2025-06",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees", "{{employeeId}}", "attendance", "overtime"],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "2025-06"
+                }
+              ]
+            },
+            "description": "Retorna el total de horas extra acumuladas por el empleado en el periodo."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shifts",
+      "item": [
+        {
+          "name": "Get all shifts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/shifts",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "shifts"]
+            },
+            "description": "Lista los turnos disponibles para asignar a los empleados."
+          }
+        },
+        {
+          "name": "Get shift by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/shifts/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "shifts", "1"]
+            },
+            "description": "Retorna un turno por su ID."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payroll",
+      "item": [
+        {
+          "name": "Liquidate salary",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}/payroll?period=2025-06",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees", "{{employeeId}}", "payroll"],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "2025-06"
+                }
+              ]
+            },
+            "description": "Liquida el sueldo del periodo: neto = bruto + horas extra + presentismo - deducciones (jubilacion 11%, obra social 3%, PAMI 3%)."
+          }
+        },
+        {
+          "name": "Get payroll history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}/payroll",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees", "{{employeeId}}", "payroll"]
+            },
+            "description": "Retorna el historial de liquidaciones del empleado."
+          }
+        },
+        {
+          "name": "Run monthly payroll (all employees)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payroll/run",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "payroll", "run"]
+            },
+            "description": "Liquida el mes actual para todos los empleados activos y devuelve el total a pagar. Idempotente: solo liquida a los que faltan. Sin body ni parametros."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Trainings",
+      "item": [
+        {
+          "name": "Get all trainings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trainings",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trainings"]
+            },
+            "description": "Lista todas las capacitaciones. Cada una incluye enrolledCount con la cantidad de empleados inscriptos."
+          }
+        },
+        {
+          "name": "Get training by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trainings/{{trainingId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trainings", "{{trainingId}}"]
+            },
+            "description": "Retorna una capacitacion por su ID, incluyendo la cantidad de inscriptos."
+          }
+        },
+        {
+          "name": "Create training",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Seguridad Informatica\",\n  \"instructorName\": \"Juan Perez\",\n  \"duration\": \"3 semanas\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trainings",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trainings"]
+            },
+            "description": "Crea una nueva capacitacion. duration es texto libre (ej. '3 semanas', '20 horas', '2 dias')."
+          }
+        },
+        {
+          "name": "Enroll employee in training",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employeeId\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trainings/{{trainingId}}/enrollments",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trainings", "{{trainingId}}", "enrollments"]
+            },
+            "description": "Inscribe un empleado a una capacitacion. Falla si el empleado ya esta inscripto en ese curso."
+          }
+        },
+        {
+          "name": "Get enrolled employees in training",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trainings/{{trainingId}}/enrollments",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trainings", "{{trainingId}}", "enrollments"]
+            },
+            "description": "Lista los empleados inscriptos en una capacitacion especifica. Retorna 404 si el trainingId no existe."
+          }
+        },
+        {
+          "name": "Get trainings by employee",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}/trainings",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees", "{{employeeId}}", "trainings"]
+            },
+            "description": "Lista todas las capacitaciones en las que esta inscripto el empleado."
+          }
+        }
+      ]
+    }
+  ]
+}

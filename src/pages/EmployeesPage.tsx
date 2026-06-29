@@ -1,124 +1,119 @@
 import { useEffect, useState, useMemo } from "react";
 import { employeeApi } from "../api/employeeApi";
+import type { Employee, CreateEmployeeRequest, UpdateEmployeeRequest, EmployeeTypeKind } from "../types/Employee";
 
-type EmployeeType = "FULL_TIME" | "PART_TIME" | "CONTRACTOR";
-
-interface Employee {
-  id: number;
-  firstName: string;
-  lastName: string;
-  email: string;
-  hireDate: string;
-  employeeType: EmployeeType;
-  baseSalary: number;
-  vacationDays: number;
-  active: boolean;
-}
-
-const initialFormState: Omit<Employee, "id"> = {
+const initialCreateForm: CreateEmployeeRequest = {
   firstName: "",
   lastName: "",
   email: "",
   hireDate: new Date().toISOString().split("T")[0],
   employeeType: "FULL_TIME",
+  position: "",
+  department: "",
   baseSalary: 0,
-  vacationDays: 14,
-  active: true,
 };
 
-const EmployeeABMPage = () => {
+const EmployeesPage = () => {
   const [employees, setEmployees] = useState<Employee[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState<string>("ALL");
-  
-  // Estados para el Modal (Alta / Modificación)
-  const [isOpenModal, setIsOpenModal] = useState(false);
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [formData, setFormData] = useState<Omit<Employee, "id"> | Employee>(initialFormState);
 
-  // Carga inicial simulando tu API
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
+  const [createForm, setCreateForm] = useState<CreateEmployeeRequest>(initialCreateForm);
+  const [updateForm, setUpdateForm] = useState<UpdateEmployeeRequest>({});
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+
+  const loadEmployees = () => {
+    return employeeApi.getEmployees().then(setEmployees);
+  };
+
   useEffect(() => {
-    employeeApi.getEmployees().then((data) => {
-      // Mapeo inicial para asegurar que contenga los nuevos campos requeridos
-      const typedData: Employee[] = data.map((emp: any) => ({
-        id: emp.id,
-        firstName: emp.firstName || "Ana",
-        lastName: emp.lastName || "Gomez",
-        email: emp.email || "ana.gomez@uda.ar",
-        hireDate: emp.hireDate || "2019-03-01",
-        employeeType: (emp.employeeType as EmployeeType) || "FULL_TIME",
-        baseSalary: emp.baseSalary || 75000.00,
-        vacationDays: emp.vacationDays ?? 14,
-        active: emp.active ?? true,
-      }));
-      setEmployees(typedData);
-    });
+    loadEmployees().finally(() => setLoading(false));
   }, []);
 
-  // Filtrado avanzado (Búsqueda + Tipo de Contrato)
   const filteredEmployees = useMemo(() => {
     return employees.filter((emp) => {
-      const matchesSearch = `${emp.firstName} ${emp.lastName}`
-        .toLowerCase()
-        .includes(search.toLowerCase()) || emp.email.toLowerCase().includes(search.toLowerCase());
-      
+      const matchesSearch =
+        `${emp.firstName} ${emp.lastName}`.toLowerCase().includes(search.toLowerCase()) ||
+        emp.email.toLowerCase().includes(search.toLowerCase());
       const matchesType = filterType === "ALL" || emp.employeeType === filterType;
-      
       return matchesSearch && matchesType;
     });
   }, [employees, search, filterType]);
 
-  // Manejadores del ABM
   const handleOpenCreate = () => {
-    setEditingId(null);
-    setFormData(initialFormState);
-    setIsOpenModal(true);
+    setEditingEmployee(null);
+    setCreateForm(initialCreateForm);
+    setFormError("");
+    setIsModalOpen(true);
   };
 
   const handleOpenEdit = (emp: Employee) => {
-    setEditingId(emp.id);
-    setFormData(emp);
-    setIsOpenModal(true);
+    setEditingEmployee(emp);
+    setUpdateForm({
+      firstName: emp.firstName,
+      lastName: emp.lastName,
+      baseSalary: emp.baseSalary,
+      vacationDays: emp.vacationDays,
+    });
+    setFormError("");
+    setIsModalOpen(true);
   };
 
-  const handleToggleActive = (id: number) => {
-    setEmployees(prev => 
-      prev.map(emp => emp.id === id ? { ...emp, active: !emp.active } : emp)
-    );
+  const handleDeactivate = async (id: number) => {
+    try {
+      await employeeApi.deactivateEmployee(id);
+      await loadEmployees();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Error al desactivar el empleado");
+    }
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleCreateChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target;
-    
-    setFormData((prev) => ({
+    setCreateForm((prev) => ({
       ...prev,
       [name]: type === "number" ? Number(value) : value,
     }));
   };
 
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (editingId !== null) {
-      // Modificación
-      setEmployees(prev => 
-        prev.map(emp => emp.id === editingId ? { ...(formData as Employee), id: editingId } : emp)
-      );
-    } else {
-      // Alta
-      const newEmployee: Employee = {
-        ...(formData as Omit<Employee, "id">),
-        id: employees.length > 0 ? Math.max(...employees.map(e => e.id)) + 1 : 1,
-      };
-      setEmployees(prev => [...prev, newEmployee]);
-    }
-    setIsOpenModal(false);
+  const handleUpdateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value, type } = e.target;
+    setUpdateForm((prev) => ({
+      ...prev,
+      [name]: type === "number" ? Number(value) : value,
+    }));
   };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setFormError("");
+    try {
+      if (editingEmployee) {
+        await employeeApi.updateEmployee(editingEmployee.id, updateForm);
+      } else {
+        await employeeApi.createEmployee(createForm);
+      }
+      await loadEmployees();
+      setIsModalOpen(false);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Error al guardar");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return <p className="text-gray-500 animate-pulse">Cargando empleados...</p>;
+  }
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 p-2">
-      
-      {/* Cabecera Minimalista */}
+
       <div className="flex flex-col md:flex-row md:items-center md:justify-between border-b pb-5 gap-4">
         <div>
           <h1 className="text-2xl font-black tracking-tight text-slate-900">Directorio de Personal</h1>
@@ -126,8 +121,7 @@ const EmployeeABMPage = () => {
             Total: <span className="font-semibold text-slate-700">{employees.length}</span> empleados registrados.
           </p>
         </div>
-        
-        <button 
+        <button
           onClick={handleOpenCreate}
           className="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2.5 rounded-xl text-sm shadow-sm transition-all"
         >
@@ -135,7 +129,7 @@ const EmployeeABMPage = () => {
         </button>
       </div>
 
-      {/* Barra de Filtros Integrada */}
+      {/* Filtros */}
       <div className="bg-slate-50 border rounded-2xl p-4 flex flex-col sm:flex-row gap-3 items-center justify-between">
         <div className="relative w-full sm:w-80">
           <input
@@ -145,60 +139,63 @@ const EmployeeABMPage = () => {
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-
         <div className="flex gap-2 w-full sm:w-auto overflow-x-auto">
-          {["ALL", "FULL_TIME", "PART_TIME", "CONTRACTOR"].map((type) => (
+          {(["ALL", "FULL_TIME", "PART_TIME", "CONTRACTOR"] as const).map((type) => (
             <button
               key={type}
               onClick={() => setFilterType(type)}
               className={`px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap transition-colors ${
-                filterType === type 
-                  ? "bg-slate-900 text-white" 
+                filterType === type
+                  ? "bg-slate-900 text-white"
                   : "bg-white border text-slate-600 hover:bg-slate-100"
               }`}
             >
-              {type === "ALL" ? "Todos" : translateType(type as EmployeeType)}
+              {type === "ALL" ? "Todos" : translateType(type)}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Grid de Tarjetas (Nuevo Estilo Visual) */}
+      {/* Grid de tarjetas */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredEmployees.map((emp) => (
-          <div 
-            key={emp.id} 
+          <div
+            key={emp.id}
             className={`bg-white rounded-2xl border transition-all duration-200 p-5 flex flex-col justify-between relative ${
-              emp.active ? "border-slate-200 shadow-sm hover:shadow-md" : "border-slate-100 bg-slate-50/50 opacity-75"
+              emp.active
+                ? "border-slate-200 shadow-sm hover:shadow-md"
+                : "border-slate-100 bg-slate-50/50 opacity-75"
             }`}
           >
-            {/* badge de Iniciales y Estado */}
             <div className="flex justify-between items-start mb-4">
               <div className="h-10 w-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold text-sm">
                 {emp.firstName[0]}{emp.lastName[0]}
               </div>
-              <button 
-                onClick={() => handleToggleActive(emp.id)}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wide transition-colors ${
-                  emp.active 
-                    ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100" 
-                    : "bg-rose-50 text-rose-700 hover:bg-rose-100"
-                }`}
-                title="Click para cambiar estado"
-              >
-                {emp.active ? "● ACTIVO" : "○ INACTIVO"}
-              </button>
+              {emp.active ? (
+                <button
+                  onClick={() => handleDeactivate(emp.id)}
+                  className="px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wide bg-emerald-50 text-emerald-700 hover:bg-rose-100 hover:text-rose-700 transition-colors"
+                  title="Click para desactivar"
+                >
+                  ● ACTIVO
+                </button>
+              ) : (
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wide bg-rose-50 text-rose-700">
+                  ○ INACTIVO
+                </span>
+              )}
             </div>
 
-            {/* Información Principal */}
             <div className="space-y-1">
               <h3 className="font-bold text-slate-800 text-base">
                 {emp.firstName} {emp.lastName}
               </h3>
               <p className="text-xs text-slate-400 font-mono">{emp.email}</p>
+              {emp.position && (
+                <p className="text-xs text-slate-500">{emp.position} · {emp.department}</p>
+              )}
             </div>
 
-            {/* Detalles del Objeto de Negocio */}
             <div className="grid grid-cols-2 gap-y-3 gap-x-2 border-t border-b border-dashed my-4 py-3 text-xs">
               <div>
                 <span className="text-slate-400 block mb-0.5">Contrato</span>
@@ -220,9 +217,8 @@ const EmployeeABMPage = () => {
               </div>
             </div>
 
-            {/* Botón de Modificación */}
             <div className="flex justify-end pt-1">
-              <button 
+              <button
                 onClick={() => handleOpenEdit(emp)}
                 className="text-xs font-semibold text-indigo-600 hover:text-indigo-900 border border-indigo-100 hover:border-indigo-200 bg-indigo-50/30 px-3 py-1.5 rounded-lg w-full text-center transition-colors"
               >
@@ -233,83 +229,200 @@ const EmployeeABMPage = () => {
         ))}
       </div>
 
-      {/* MODAL DEL ABM (Evita el panel lateral repetitivo de las otras pantallas) */}
-      {isOpenModal && (
+      {/* Modal ABM */}
+      {isModalOpen && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl shadow-xl border w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white rounded-2xl shadow-xl border w-full max-w-md overflow-hidden">
             <div className="p-5 border-b bg-slate-50">
               <h2 className="text-lg font-bold text-slate-800">
-                {editingId !== null ? "Modificar Datos del Empleado" : "Dar de Alta Empleado"}
+                {editingEmployee ? "Modificar Datos del Empleado" : "Registrar Nuevo Empleado"}
               </h2>
             </div>
-            
+
             <form onSubmit={handleSave} className="p-5 space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 block mb-1">Nombre</label>
-                  <input required name="firstName" value={formData.firstName} onChange={handleInputChange} className="w-full border rounded-xl p-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none" />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 block mb-1">Apellido</label>
-                  <input required name="lastName" value={formData.lastName} onChange={handleInputChange} className="w-full border rounded-xl p-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none" />
-                </div>
-              </div>
+              {editingEmployee ? (
+                /* Formulario de edición — solo campos editables por el backend */
+                <>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-semibold text-slate-500 block mb-1">Nombre</label>
+                      <input
+                        required
+                        name="firstName"
+                        value={updateForm.firstName ?? ""}
+                        onChange={handleUpdateChange}
+                        className="w-full border rounded-xl p-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-500 block mb-1">Apellido</label>
+                      <input
+                        required
+                        name="lastName"
+                        value={updateForm.lastName ?? ""}
+                        onChange={handleUpdateChange}
+                        className="w-full border rounded-xl p-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-semibold text-slate-500 block mb-1">Sueldo Base ($)</label>
+                      <input
+                        required
+                        type="number"
+                        step="0.01"
+                        name="baseSalary"
+                        value={updateForm.baseSalary ?? ""}
+                        onChange={handleUpdateChange}
+                        className="w-full border rounded-xl p-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-500 block mb-1">Días de Vacaciones</label>
+                      <input
+                        required
+                        type="number"
+                        name="vacationDays"
+                        value={updateForm.vacationDays ?? ""}
+                        onChange={handleUpdateChange}
+                        className="w-full border rounded-xl p-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none"
+                      />
+                    </div>
+                  </div>
+                </>
+              ) : (
+                /* Formulario de alta */
+                <>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-semibold text-slate-500 block mb-1">Nombre</label>
+                      <input
+                        required
+                        name="firstName"
+                        value={createForm.firstName}
+                        onChange={handleCreateChange}
+                        className="w-full border rounded-xl p-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-500 block mb-1">Apellido</label>
+                      <input
+                        required
+                        name="lastName"
+                        value={createForm.lastName}
+                        onChange={handleCreateChange}
+                        className="w-full border rounded-xl p-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none"
+                      />
+                    </div>
+                  </div>
 
-              <div>
-                <label className="text-xs font-semibold text-slate-500 block mb-1">Email Institucional</label>
-                <input required type="email" name="email" value={formData.email} onChange={handleInputChange} className="w-full border rounded-xl p-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none" />
-              </div>
+                  <div>
+                    <label className="text-xs font-semibold text-slate-500 block mb-1">Email Institucional</label>
+                    <input
+                      required
+                      type="email"
+                      name="email"
+                      value={createForm.email}
+                      onChange={handleCreateChange}
+                      className="w-full border rounded-xl p-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none"
+                    />
+                  </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 block mb-1">Fecha de Ingreso</label>
-                  <input required type="date" name="hireDate" value={formData.hireDate} onChange={handleInputChange} className="w-full border rounded-xl p-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none" />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 block mb-1">Tipo de Contrato</label>
-                  <select name="employeeType" value={formData.employeeType} onChange={handleInputChange} className="w-full border rounded-xl p-2 text-sm bg-white focus:ring-1 focus:ring-indigo-500 outline-none">
-                    <option value="FULL_TIME">Full Time</option>
-                    <option value="PART_TIME">Part Time</option>
-                    <option value="CONTRACTOR">Contractor</option>
-                  </select>
-                </div>
-              </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-semibold text-slate-500 block mb-1">Fecha de Ingreso</label>
+                      <input
+                        required
+                        type="date"
+                        name="hireDate"
+                        value={createForm.hireDate}
+                        onChange={handleCreateChange}
+                        className="w-full border rounded-xl p-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-500 block mb-1">Tipo de Contrato</label>
+                      <select
+                        name="employeeType"
+                        value={createForm.employeeType}
+                        onChange={handleCreateChange}
+                        className="w-full border rounded-xl p-2 text-sm bg-white focus:ring-1 focus:ring-indigo-500 outline-none"
+                      >
+                        <option value="FULL_TIME">Full Time</option>
+                        <option value="PART_TIME">Part Time</option>
+                        <option value="CONTRACTOR">Contractor</option>
+                      </select>
+                    </div>
+                  </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 block mb-1">Sueldo Base ($)</label>
-                  <input required type="number" step="0.01" name="baseSalary" value={formData.baseSalary || ""} onChange={handleInputChange} className="w-full border rounded-xl p-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none" />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 block mb-1">Días de Vacaciones</label>
-                  <input required type="number" name="vacationDays" value={formData.vacationDays} onChange={handleInputChange} className="w-full border rounded-xl p-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none" />
-                </div>
-              </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-semibold text-slate-500 block mb-1">Puesto</label>
+                      <input
+                        required
+                        name="position"
+                        value={createForm.position}
+                        onChange={handleCreateChange}
+                        className="w-full border rounded-xl p-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-500 block mb-1">Departamento</label>
+                      <input
+                        required
+                        name="department"
+                        value={createForm.department}
+                        onChange={handleCreateChange}
+                        className="w-full border rounded-xl p-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none"
+                      />
+                    </div>
+                  </div>
 
-              <div className="flex items-center gap-2 pt-2">
-                <input type="checkbox" id="active" name="active" checked={formData.active} onChange={(e) => setFormData(p => ({...p, active: e.target.checked}))} className="rounded text-indigo-600 focus:ring-indigo-500" />
-                <label htmlFor="active" className="text-xs font-semibold text-slate-600 select-none">Empleado activo en el sistema</label>
-              </div>
+                  <div>
+                    <label className="text-xs font-semibold text-slate-500 block mb-1">Sueldo Base ($)</label>
+                    <input
+                      required
+                      type="number"
+                      step="0.01"
+                      name="baseSalary"
+                      value={createForm.baseSalary || ""}
+                      onChange={handleCreateChange}
+                      className="w-full border rounded-xl p-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none"
+                    />
+                  </div>
+                </>
+              )}
+
+              {formError && (
+                <p className="text-xs text-red-600">{formError}</p>
+              )}
 
               <div className="pt-4 border-t flex gap-2 justify-end">
-                <button type="button" onClick={() => setIsOpenModal(false)} className="px-4 py-2 text-sm border font-medium rounded-xl hover:bg-slate-50 transition-colors">
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-4 py-2 text-sm border font-medium rounded-xl hover:bg-slate-50 transition-colors"
+                >
                   Cancelar
                 </button>
-                <button type="submit" className="px-4 py-2 text-sm bg-indigo-600 hover:bg-indigo-700 font-medium text-white rounded-xl shadow-sm transition-colors">
-                  Guardar Cambios
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-4 py-2 text-sm bg-indigo-600 hover:bg-indigo-700 font-medium text-white rounded-xl shadow-sm transition-colors disabled:opacity-50"
+                >
+                  {saving ? "Guardando..." : "Guardar Cambios"}
                 </button>
               </div>
             </form>
           </div>
         </div>
       )}
-
     </div>
   );
 };
 
-// Formateadores locales útiles para el ABM
-function translateType(type: EmployeeType) {
+function translateType(type: EmployeeTypeKind) {
   switch (type) {
     case "FULL_TIME": return "Full Time";
     case "PART_TIME": return "Part Time";
@@ -321,8 +434,8 @@ function translateType(type: EmployeeType) {
 function formatCurrency(value: number) {
   return new Intl.NumberFormat("es-AR", {
     style: "currency",
-    currency: "ARS"
+    currency: "ARS",
   }).format(value);
 }
 
-export default EmployeeABMPage;
+export default EmployeesPage;

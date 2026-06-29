@@ -1,5 +1,5 @@
 import { apiClient } from "./client";
-import type { Employee } from "../types/Employee";
+import type { Employee, CreateEmployeeRequest, UpdateEmployeeRequest } from "../types/Employee";
 
 export interface BonusResponse {
   id: number;
@@ -12,6 +12,15 @@ export interface BonusResponse {
 export const employeeApi = {
   getEmployees: () =>
     apiClient.get<Employee[]>("/employees"),
+
+  createEmployee: (data: CreateEmployeeRequest) =>
+    apiClient.post<Employee>("/employees", data),
+
+  updateEmployee: (id: number, data: UpdateEmployeeRequest) =>
+    apiClient.put<Employee>(`/employees/${id}`, data),
+
+  deactivateEmployee: (id: number) =>
+    apiClient.delete<void>(`/employees/${id}`),
 
   getEmployeeBonus: (id: number) =>
     apiClient.get<BonusResponse[]>(`/employees/${id}/bonus`),
