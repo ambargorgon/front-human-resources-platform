@@ -135,7 +135,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"startDate\": \"2025-07-01\",\n  \"endDate\": \"2025-07-10\",\n  \"requestedDays\": 10,\n  \"reason\": \"Vacaciones anuales\"\n}",
+              "raw": "{\n  \"startDate\": \"2025-07-01\",\n  \"endDate\": \"2025-07-10\",\n  \"reason\": \"Vacaciones anuales\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -147,7 +147,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["api", "employees", "{{employeeId}}", "vacations"]
             },
-            "description": "Solicita vacaciones para el empleado. La politica valida el saldo disponible."
+            "description": "Solicita vacaciones para el empleado. Los dias se calculan automaticamente desde startDate hasta endDate (inclusive). La politica valida el saldo disponible."
           }
         },
         {
