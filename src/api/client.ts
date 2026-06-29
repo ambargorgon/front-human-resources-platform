@@ -29,7 +29,7 @@ export const apiClient = {
   get: <T>(endpoint: string) =>
     request<T>(endpoint),
 
-  post: <T>(endpoint: string, body: unknown) =>
+  post: <T>(endpoint: string, body: unknown, p0: { params: { period: string; }; }) =>
     request<T>(endpoint, {
       method: "POST",
       body: JSON.stringify(body),

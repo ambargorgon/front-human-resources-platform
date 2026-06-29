@@ -1,3 +1,4 @@
+// src/api/employeeApi.ts
 import { apiClient } from "./client";
 import type { Employee, CreateEmployeeRequest, UpdateEmployeeRequest } from "../types/Employee";
 
@@ -14,7 +15,15 @@ export const employeeApi = {
     apiClient.get<Employee[]>("/employees"),
 
   createEmployee: (data: CreateEmployeeRequest) =>
-    apiClient.post<Employee>("/employees", data),
+    apiClient.post<Employee>(
+      "/employees", 
+      data, 
+      {
+        params: {
+          period: ""
+        }
+      } // Argumento 3: Configuración vacía obligatoria
+    ),
 
   updateEmployee: (id: number, data: UpdateEmployeeRequest) =>
     apiClient.put<Employee>(`/employees/${id}`, data),
